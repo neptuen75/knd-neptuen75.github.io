@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>차량 배차 요청서</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0d1b2a;
+    --navy-mid: #1b2e45;
+    --navy-light: #243b55;
+    --accent: #3b82f6;
+    --accent-light: #60a5fa;
+    --accent-glow: rgba(59,130,246,0.15);
+    --steel: #8ba3bc;
+    --line: rgba(139,163,188,0.2);
+    --line-strong: rgba(139,163,188,0.4);
+    --white: #f0f4f8;
+    --white-dim: rgba(240,244,248,0.7);
+    --white-faint: rgba(240,244,248,0.35);
+    --row-even: rgba(59,130,246,0.04);
+    --row-hover: rgba(59,130,246,0.08);
+    --danger: #ef4444;
+    --success: #22c55e;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Noto Sans KR', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--navy);
+    color: var(--white);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+
+  /* ── Page watermark grid ─────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  .page { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; }
+
+  /* ── Header ──────────────────────────────────────── */
+  .hd { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 2.5rem; gap: 1rem; flex-wrap: wrap; }
+
+  .hd-left { display: flex; flex-direction: column; gap: 6px; }
+
+  .hd-tag {
+    font-family: var(--mono);
+    font-size: 11px; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--accent-light);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .hd-tag::before {
+    content: ''; width: 20px; height: 1.5px; background: var(--accent-light);
+  }
+
+  h1 {
+    font-size: clamp(26px, 4vw, 38px);
+    font-weight: 700; letter-spacing: -.02em;
+    color: var(--white);
+    line-height: 1.1;
+  }
+
+  /* ── Meta bar ────────────────────────────────────── */
+  .meta {
+    display: flex; gap: 1.5rem; flex-wrap: wrap;
+    background: var(--navy-mid);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px; padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .meta-item { display: flex; align-items: center; gap: 8px; }
+  .meta-label {
+    font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--steel);
+  }
+  .meta-item input {
+    font-family: var(--sans);
+    background: transparent; border: none;
+    border-bottom: 1px solid var(--line-strong);
+    color: var(--white); font-size: 13px; padding: 3px 6px;
+    outline: none; min-width: 110px; transition: border-color .2s;
+  }
+  .meta-item input:focus { border-bottom-color: var(--accent); }
+  .meta-item input[type="date"] { min-width: 140px; color-scheme: dark; }
+
+  /* ── Summary chips ───────────────────────────────── */
+  .summary { display: flex; gap: 10px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+  .chip {
+    background: var(--navy-mid); border: 1px solid var(--line-strong);
+    border-radius: 8px; padding: 8px 16px;
+    font-size: 13px; color: var(--steel);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .chip strong { font-family: var(--mono); font-size: 16px; color: var(--accent-light); }
+
+  /* ── Table ───────────────────────────────────────── */
+  .tbl-wrap {
+    border: 1px solid var(--line-strong); border-radius: 10px;
+    overflow: hidden; overflow-x: auto;
+    margin-bottom: 1rem;
+  }
+
+  table { width: 100%; border-collapse: collapse; min-width: 780px; }
+
+  thead tr {
+    background: var(--navy-light);
+    border-bottom: 1px solid var(--accent);
+  }
+  thead th {
+    font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--accent-light);
+    padding: 11px 10px; text-align: center;
+    border-right: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  thead th:first-child { color: var(--steel); width: 44px; }
+  thead th:last-child { border-right: none; }
+
+  tbody tr { border-bottom: 1px solid var(--line); transition: background .12s; }
+  tbody tr:nth-child(even) { background: var(--row-even); }
+  tbody tr:hover { background: var(--row-hover); }
+  tbody tr:last-child { border-bottom: none; }
+
+  tbody td { padding: 0; border-right: 1px solid var(--line); }
+  tbody td:last-child { border-right: none; }
+
+  .row-num {
+    font-family: var(--mono); font-size: 11px; color: var(--steel);
+    text-align: center; padding: 9px 6px; width: 44px; min-width: 44px;
+    user-select: none;
+  }
+
+  tbody td input {
+    width: 100%; border: none; background: transparent;
+    font-family: var(--sans); font-size: 13px;
+    color: var(--white); padding: 9px 10px; text-align: center;
+    outline: none; transition: background .12s;
+  }
+  tbody td input::placeholder { color: rgba(139,163,188,0.35); font-size: 12px; }
+  tbody td input:focus { background: var(--accent-glow); }
+  tbody td input[type="number"] { font-family: var(--mono); }
+  tbody td input[type="date"] { color-scheme: dark; font-size: 12px; }
+  tbody td.note-col input { text-align: left; }
+
+  /* ── Action bar ──────────────────────────────────── */
+  .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-bottom: .75rem; }
+
+  .btn {
+    font-family: var(--sans); font-size: 13px; font-weight: 500;
+    padding: 8px 18px; border-radius: 7px; cursor: pointer;
+    border: 1px solid var(--line-strong); background: transparent;
+    color: var(--white-dim); transition: all .15s;
+    display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  }
+  .btn:hover { background: rgba(255,255,255,.06); color: var(--white); }
+  .btn:active { transform: scale(.97); }
+
+  .btn-add { color: var(--accent-light); border-color: rgba(59,130,246,.45); }
+  .btn-add:hover { background: var(--accent-glow); }
+
+  .btn-del { color: var(--danger); border-color: rgba(239,68,68,.35); }
+  .btn-del:hover { background: rgba(239,68,68,.08); }
+
+  .btn-clear { font-size: 12px; }
+
+  .btn-print {
+    background: var(--accent); color: #fff; border-color: var(--accent);
+    padding: 8px 22px;
+  }
+  .btn-print:hover { background: var(--accent-light); border-color: var(--accent-light); }
+
+  /* ── Icon SVGs ───────────────────────────────────── */
+  .icon { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+  /* ── Footer note ─────────────────────────────────── */
+  .note-bar {
+    font-size: 12px; color: var(--steel);
+    display: flex; align-items: center; gap: 8px;
+    padding-top: .5rem;
+  }
+  .note-bar::before {
+    content: '※'; font-family: var(--mono); color: var(--accent-light);
+  }
+
+  /* ── Print ───────────────────────────────────────── */
+  @media print {
+    body {
+      background: #fff; color: #111; padding: .5cm 1cm;
+    }
+    body::before { display: none; }
+    h1 { color: #0d1b2a; font-size: 22pt; }
+    .hd-tag { color: #185FA5; }
+    .meta, .summary { background: #f4f7fb; border-color: #c5d5e8; }
+    .meta-label, .note-bar { color: #555; }
+    .meta-item input { color: #111; border-bottom-color: #aaa; }
+    .chip { background: #f4f7fb; border-color: #c5d5e8; }
+    .chip strong { color: #185FA5; }
+    .tbl-wrap { border-color: #c5d5e8; }
+    thead tr { background: #1F4E79 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    thead th { color: #fff !important; }
+    tbody tr { border-bottom-color: #dde6f0; }
+    tbody tr:nth-child(even) { background: #EBF3FB !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    tbody td input { color: #111; }
+    tbody td { border-right-color: #dde6f0; }
+    .actions, .btn-print, .btn-del, .btn-add, .btn-clear { display: none !important; }
+    .summary { margin-bottom: .5cm; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="hd">
+    <div class="hd-left">
+      <div class="hd-tag">Logistics · Dispatch</div>
+      <h1>차량 배차 요청서</h1>
+    </div>
+  </div>
+
+  <!-- Meta -->
+  <div class="meta">
+    <div class="meta-item">
+      <span class="meta-label">작성일</span>
+      <input type="date" id="writeDate">
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">작성자</span>
+      <input type="text" id="writer" placeholder="이름">
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">부서</span>
+      <input type="text" id="dept" placeholder="부서명">
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">연락처</span>
+      <input type="text" id="phone" placeholder="000-0000-0000">
+    </div>
+  </div>
+
+  <!-- Summary chips -->
+  <div class="summary">
+    <div class="chip">총 행 수 <strong id="sumRows">0</strong></div>
+    <div class="chip">총 파렛트 <strong id="sumPallets">0</strong></div>
+    <div class="chip">총 차량 수 <strong id="sumVehicles">0</strong></div>
+  </div>
+
+  <!-- Table -->
+  <div class="tbl-wrap">
+    <table id="dispatchTable">
+      <thead>
+        <tr>
+          <th>No.</th>
+          <th>일자</th>
+          <th>현장담당자</th>
+          <th>현장명</th>
+          <th>상 / 하차지</th>
+          <th>파렛트 수량</th>
+          <th>차량 수</th>
+          <th>비고</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn btn-clear" onclick="clearAll()">
+      <svg class="icon" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.58"/></svg>
+      초기화
+    </button>
+    <button class="btn btn-del" onclick="removeRow()">
+      <svg class="icon" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      행 삭제
+    </button>
+    <button class="btn btn-add" onclick="addRow()">
+      <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      행 추가
+    </button>
+    <button class="btn btn-print" onclick="window.print()">
+      <svg class="icon" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      인쇄 / PDF 저장
+    </button>
+  </div>
+
+  <div class="note-bar">배차 요청 시 최소 1일 전 제출 바랍니다.</div>
+
+</div>
+
+<script>
+const tbody = document.getElementById('tableBody');
+let rowCount = 0;
+
+function addRow() {
+  rowCount++;
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td class="row-num">${rowCount}</td>
+    <td><input type="date" class="col-date" color-scheme="dark"></td>
+    <td><input type="text" placeholder="담당자명" class="col-mgr"></td>
+    <td><input type="text" placeholder="현장명" class="col-site"></td>
+    <td><input type="text" placeholder="상차지 → 하차지" class="col-loc"></td>
+    <td><input type="number" min="0" placeholder="0" class="col-pallet" oninput="updateSummary()"></td>
+    <td><input type="number" min="0" placeholder="0" class="col-veh" oninput="updateSummary()"></td>
+    <td class="note-col"><input type="text" placeholder="비고"></td>
+  `;
+  tbody.appendChild(tr);
+  updateSummary();
+}
+
+function removeRow() {
+  if (tbody.rows.length > 1) {
+    tbody.removeChild(tbody.lastChild);
+    rowCount--;
+    updateSummary();
+  }
+}
+
+function renumber() {
+  Array.from(tbody.rows).forEach((r, i) => {
+    r.cells[0].textContent = i + 1;
+  });
+  rowCount = tbody.rows.length;
+}
+
+function clearAll() {
+  if (confirm('모든 입력 내용을 초기화하시겠습니까?')) {
+    document.querySelectorAll('#tableBody input, #writeDate, #writer, #dept, #phone')
+      .forEach(i => i.value = '');
+    updateSummary();
+  }
+}
+
+function updateSummary() {
+  const pallets = Array.from(document.querySelectorAll('.col-pallet'))
+    .reduce((s, i) => s + (parseInt(i.value) || 0), 0);
+  const vehicles = Array.from(document.querySelectorAll('.col-veh'))
+    .reduce((s, i) => s + (parseInt(i.value) || 0), 0);
+  document.getElementById('sumRows').textContent = tbody.rows.length;
+  document.getElementById('sumPallets').textContent = pallets.toLocaleString();
+  document.getElementById('sumVehicles').textContent = vehicles.toLocaleString();
+}
+
+document.getElementById('writeDate').value = new Date().toISOString().split('T')[0];
+
+for (let i = 0; i < 10; i++) addRow();
+</script>
+</body>
+</html>
